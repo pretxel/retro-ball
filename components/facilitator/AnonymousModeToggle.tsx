@@ -3,25 +3,26 @@ import { setAnonymousMode } from '@/lib/rpc/setAnonymousMode';
 import { useRoomState } from '@/lib/realtime/useRoomState';
 import { toToast } from '@/lib/errors';
 import { useState } from 'react';
+import type { Session } from '@/lib/identity';
 
-export function AnonymousModeToggle({ participantId }: { participantId: string }) {
+export function AnonymousModeToggle({ session }: { session: Session }) {
   const { room } = useRoomState();
   const serverValue = room?.anonymous_mode ?? false;
 
   return (
     <AnonymousModeToggleControl
       key={String(serverValue)}
-      participantId={participantId}
+      session={session}
       serverValue={serverValue}
     />
   );
 }
 
 function AnonymousModeToggleControl({
-  participantId,
+  session,
   serverValue,
 }: {
-  participantId: string;
+  session: Session;
   serverValue: boolean;
 }) {
   const [optimistic, setOptimistic] = useState(serverValue);
@@ -31,7 +32,7 @@ function AnonymousModeToggleControl({
     const next = e.target.checked;
     setOptimistic(next);
     setError(null);
-    try { await setAnonymousMode({ participantId, on: next }); }
+    try { await setAnonymousMode({ session, on: next }); }
     catch (err) {
       setOptimistic(!next);
       setError(toToast((err as { code?: string }).code));

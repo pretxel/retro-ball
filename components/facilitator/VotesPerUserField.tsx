@@ -5,15 +5,16 @@ import { setVotesPerUser } from '@/lib/rpc/setVotesPerUser';
 import { useRoomState } from '@/lib/realtime/useRoomState';
 import { toToast } from '@/lib/errors';
 import { useState } from 'react';
+import type { Session } from '@/lib/identity';
 
-export function VotesPerUserField({ participantId }: { participantId: string }) {
+export function VotesPerUserField({ session }: { session: Session }) {
   const { room } = useRoomState();
   const [error, setError] = useState<string | null>(null);
   const onChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const n = Number(e.target.value);
     if (!Number.isFinite(n) || n < 1 || n > 20) return;
     setError(null);
-    try { await setVotesPerUser({ participantId, n }); }
+    try { await setVotesPerUser({ session, n }); }
     catch (err) { setError(toToast((err as { code?: string }).code)); }
   };
   return (

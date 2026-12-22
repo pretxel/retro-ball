@@ -4,14 +4,15 @@ import { revealAuthors } from '@/lib/rpc/revealAuthors';
 import { useRoomState } from '@/lib/realtime/useRoomState';
 import { toToast } from '@/lib/errors';
 import { useState } from 'react';
+import type { Session } from '@/lib/identity';
 
-export function RevealAuthorsToggle({ participantId }: { participantId: string }) {
+export function RevealAuthorsToggle({ session }: { session: Session }) {
   const { room } = useRoomState();
   const [error, setError] = useState<string | null>(null);
   if (!room?.anonymous_mode) return null;
   const reveal = async () => {
     setError(null);
-    try { await revealAuthors({ participantId }); }
+    try { await revealAuthors({ session }); }
     catch (e) { setError(toToast((e as { code?: string }).code)); }
   };
   if (room.authors_revealed) {

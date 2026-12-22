@@ -13,7 +13,7 @@ jobs:
 
       - uses: pnpm/action-setup@v4
         with:
-          version: 9
+          version: 10
 
       - uses: actions/setup-node@v4
         with:
@@ -38,7 +38,7 @@ jobs:
       - name: Read Supabase anon key
         id: supa
         run: |
-          ANON_KEY=$(supabase status -o env | grep ^ANON_KEY= | cut -d= -f2-)
+          ANON_KEY=$(supabase status -o env | grep ^ANON_KEY= | cut -d= -f2- | tr -d '"')
           echo "anon_key=$ANON_KEY" >> "$GITHUB_OUTPUT"
 
       - name: Check for E2E specs

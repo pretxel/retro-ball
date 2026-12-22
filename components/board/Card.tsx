@@ -8,6 +8,7 @@ import { deleteCard } from '@/lib/rpc/deleteCard';
 import { useRoomState } from '@/lib/realtime/useRoomState';
 import { toToast } from '@/lib/errors';
 import type { Card as CardRow } from '@/lib/realtime/reducer';
+import type { Session } from '@/lib/identity';
 
 const STICKY_TINTS = [
   'var(--sticky-yellow)',
@@ -22,7 +23,8 @@ function hashStr(s: string): number {
   return Math.abs(h);
 }
 
-export function Card({ card, viewerId, index = 0 }: { card: CardRow; viewerId: string; index?: number }) {
+export function Card({ card, session, index = 0 }: { card: CardRow; session: Session; index?: number }) {
+  const viewerId = session.participantId;
   const { room, participants, votes, voteTallies } = useRoomState();
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,18 +52,18 @@ export function Card({ card, viewerId, index = 0 }: { card: CardRow; viewerId: s
 
   const onVote = async () => {
     setError(null);
-    try { await castVote({ participantId: viewerId, cardId: card.id }); }
+    try { await castVote({ session, cardId: card.id }); }
     catch (e) { setError(toToast((e as { code?: string }).code)); }
   };
   const onUnvote = async () => {
     setError(null);
-    try { await revokeVote({ participantId: viewerId, cardId: card.id }); }
+    try { await revokeVote({ session, cardId: card.id }); }
     catch (e) { setError(toToast((e as { code?: string }).code)); }
   };
   const onDelete = async () => {
     if (!confirm('Delete this card?')) return;
     setError(null);
-    try { await deleteCard({ participantId: viewerId, cardId: card.id }); }
+    try { await deleteCard({ session, cardId: card.id }); }
     catch (e) { setError(toToast((e as { code?: string }).code)); }
   };
 
@@ -69,7 +71,7 @@ export function Card({ card, viewerId, index = 0 }: { card: CardRow; viewerId: s
     return (
       <div className="riso-panel px-4 py-4">
         <CardEditor
-          participantId={viewerId}
+          session={session}
           mode={{ kind: 'edit', cardId: card.id, initial: card.body }}
           onClose={() => setEditing(false)}
         />

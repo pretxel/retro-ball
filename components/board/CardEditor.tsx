@@ -5,10 +5,11 @@ import { addCard } from '@/lib/rpc/addCard';
 import { editCard } from '@/lib/rpc/editCard';
 import { useRoomStore } from '@/lib/realtime/store';
 import { toToast } from '@/lib/errors';
+import type { Session } from '@/lib/identity';
 
 type Mode = { kind: 'add'; columnKey: 'mad' | 'sad' | 'glad' } | { kind: 'edit'; cardId: string; initial: string };
 
-export function CardEditor({ participantId, mode, onClose }: { participantId: string; mode: Mode; onClose: () => void }) {
+export function CardEditor({ session, mode, onClose }: { session: Session; mode: Mode; onClose: () => void }) {
   const dispatch = useRoomStore((state) => state.dispatch);
   const [body, setBody] = useState(mode.kind === 'edit' ? mode.initial : '');
   const [error, setError] = useState<string | null>(null);
@@ -19,10 +20,10 @@ export function CardEditor({ participantId, mode, onClose }: { participantId: st
     setPending(true); setError(null);
     try {
       if (mode.kind === 'add') {
-        const card = await addCard({ participantId, columnKey: mode.columnKey, body: body.trim() });
+        const card = await addCard({ session, columnKey: mode.columnKey, body: body.trim() });
         dispatch({ kind: 'card_insert', card });
       } else {
-        const card = await editCard({ participantId, cardId: mode.cardId, body: body.trim() });
+        const card = await editCard({ session, cardId: mode.cardId, body: body.trim() });
         dispatch({ kind: 'card_update', card });
       }
       onClose();

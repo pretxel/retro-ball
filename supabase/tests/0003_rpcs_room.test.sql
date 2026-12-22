@@ -58,8 +58,15 @@ select throws_ok(
 );
 
 -- get_room_state returns full snapshot
+do $$
+declare c record;
+begin
+  select * into c from public.rb_join_room((select code from public.rb_rooms limit 1), 'Carol');
+  perform set_config('test.carol', c.participant_id::text, false);
+  perform set_config('test.carol_token', c.participant_token, false);
+end$$;
 select isnt(
-  (select (public.rb_get_room_state((select id from public.rb_rooms limit 1))).room),
+  (select room from public.rb_get_room_state(current_setting('test.carol')::uuid, current_setting('test.carol_token'))),
   null,
   'get_room_state returns room'
 );

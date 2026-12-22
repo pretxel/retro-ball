@@ -4,10 +4,11 @@ import { RevealAuthorsToggle } from './RevealAuthorsToggle';
 import { VotesPerUserField } from './VotesPerUserField';
 import { EndRetroButton } from './EndRetroButton';
 import { useRoomState } from '@/lib/realtime/useRoomState';
+import type { Session } from '@/lib/identity';
 
-export function FacilitatorPanel({ participantId }: { participantId: string }) {
+export function FacilitatorPanel({ session }: { session: Session }) {
   const { room } = useRoomState();
-  if (!room || room.facilitator_id !== participantId) return null;
+  if (!room || room.facilitator_id !== session.participantId) return null;
   return (
     <aside
       className="riso-panel px-5 py-5 space-y-5"
@@ -20,12 +21,12 @@ export function FacilitatorPanel({ participantId }: { participantId: string }) {
         </h3>
       </header>
       <div className="space-y-4">
-        <AnonymousModeToggle participantId={participantId} />
-        <RevealAuthorsToggle participantId={participantId} />
-        <VotesPerUserField participantId={participantId} />
+        <AnonymousModeToggle session={session} />
+        <RevealAuthorsToggle session={session} />
+        <VotesPerUserField session={session} />
       </div>
       <div className="pt-4 border-t-2 border-dashed border-[var(--ink)]">
-        <EndRetroButton participantId={participantId} />
+        <EndRetroButton session={session} />
       </div>
     </aside>
   );

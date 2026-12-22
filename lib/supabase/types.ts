@@ -79,6 +79,29 @@ export type Database = {
           },
         ]
       }
+      rb_participant_secrets: {
+        Row: {
+          participant_id: string
+          token_hash: string
+        }
+        Insert: {
+          participant_id: string
+          token_hash: string
+        }
+        Update: {
+          participant_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rb_participant_secrets_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: true
+            referencedRelation: "rb_participants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rb_participants: {
         Row: {
           display_name: string
@@ -256,6 +279,15 @@ export type Database = {
       }
     }
     Functions: {
+      _rb_authenticate: {
+        Args: { p_participant_id: string; p_token: string }
+        Returns: string
+      }
+      _rb_authenticate_facilitator: {
+        Args: { p_participant_id: string; p_token: string }
+        Returns: string
+      }
+      _rb_issue_token: { Args: { p_participant_id: string }; Returns: string }
       _rb_bump_activity: { Args: { p_room_id: string }; Returns: undefined }
       _cleanup: { Args: never; Returns: boolean }
       _contract_on: { Args: { "": string }; Returns: unknown }
@@ -268,10 +300,6 @@ export type Database = {
       _get_note: { Args: { "": string }; Returns: string }
       _rb_is_facilitator: { Args: { p_pid: string }; Returns: boolean }
       _is_verbose: { Args: never; Returns: boolean }
-      _rb_participant_in_room: {
-        Args: { p_pid: string; p_room_id: string }
-        Returns: boolean
-      }
       _prokind: { Args: { p_oid: unknown }; Returns: unknown }
       _query: { Args: { "": string }; Returns: string }
       _rb_rate_limit_check: {
@@ -285,12 +313,11 @@ export type Database = {
       }
       _refine_vol: { Args: { "": string }; Returns: string }
       _rb_room_active: { Args: { p_room_id: string }; Returns: boolean }
-      _rb_room_for_participant: { Args: { p_pid: string }; Returns: string }
       _table_privs: { Args: never; Returns: unknown[] }
       _temptypes: { Args: { "": string }; Returns: string }
       _todo: { Args: never; Returns: string }
       rb_add_card: {
-        Args: { p_body: string; p_column_key: string; p_participant_id: string }
+        Args: { p_body: string; p_column_key: string; p_participant_id: string; p_token: string }
         Returns: {
           author_id: string
           body: string
@@ -308,7 +335,7 @@ export type Database = {
         }
       }
       rb_cards_visible: {
-        Args: { p_viewer_id: string }
+        Args: { p_participant_id: string; p_token: string }
         Returns: {
           author_id: string
           body: string
@@ -320,7 +347,7 @@ export type Database = {
         }[]
       }
       rb_cast_vote: {
-        Args: { p_card_id: string; p_participant_id: string }
+        Args: { p_card_id: string; p_participant_id: string; p_token: string }
         Returns: {
           card_id: string
           created_at: string
@@ -376,11 +403,12 @@ export type Database = {
         Returns: {
           code: string
           participant_id: string
+          participant_token: string
           room_id: string
         }[]
       }
       rb_delete_card: {
-        Args: { p_card_id: string; p_participant_id: string }
+        Args: { p_card_id: string; p_participant_id: string; p_token: string }
         Returns: undefined
       }
       diag:
@@ -401,7 +429,7 @@ export type Database = {
         | { Args: never; Returns: string[] }
         | { Args: { "": string }; Returns: string[] }
       rb_edit_card: {
-        Args: { p_body: string; p_card_id: string; p_participant_id: string }
+        Args: { p_body: string; p_card_id: string; p_participant_id: string; p_token: string }
         Returns: {
           author_id: string
           body: string
@@ -418,14 +446,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      rb_end_room: { Args: { p_participant_id: string }; Returns: undefined }
+      rb_end_room: { Args: { p_participant_id: string; p_token: string }; Returns: undefined }
       fail:
         | { Args: never; Returns: string }
         | { Args: { "": string }; Returns: string }
       findfuncs: { Args: { "": string }; Returns: string[] }
       finish: { Args: { exception_on_failure?: boolean }; Returns: string[] }
       rb_get_room_state: {
-        Args: { p_room_id: string; p_viewer_id?: string }
+        Args: { p_participant_id: string; p_token: string }
         Returns: {
           cards: Json
           participants: Json
@@ -441,6 +469,7 @@ export type Database = {
         Args: { p_code: string; p_display_name: string }
         Returns: {
           participant_id: string
+          participant_token: string
           room_id: string
         }[]
       }
@@ -455,30 +484,34 @@ export type Database = {
       pg_version_num: { Args: never; Returns: number }
       pgtap_version: { Args: never; Returns: number }
       rb_purge_stale_rooms: { Args: never; Returns: number }
-      rb_reveal_authors: { Args: { p_participant_id: string }; Returns: undefined }
+      rb_resolve_room: {
+        Args: { p_code: string; p_participant_id: string; p_token: string }
+        Returns: string
+      }
+      rb_reveal_authors: { Args: { p_participant_id: string; p_token: string }; Returns: undefined }
       rb_revoke_vote: {
-        Args: { p_card_id: string; p_participant_id: string }
+        Args: { p_card_id: string; p_participant_id: string; p_token: string }
         Returns: undefined
       }
       runtests:
         | { Args: never; Returns: string[] }
         | { Args: { "": string }; Returns: string[] }
       rb_set_anonymous_mode: {
-        Args: { p_on: boolean; p_participant_id: string }
+        Args: { p_on: boolean; p_participant_id: string; p_token: string }
         Returns: undefined
       }
       rb_set_votes_per_user: {
-        Args: { p_n: number; p_participant_id: string }
+        Args: { p_n: number; p_participant_id: string; p_token: string }
         Returns: undefined
       }
       skip:
         | { Args: { "": string }; Returns: string }
         | { Args: { how_many: number; why: string }; Returns: string }
       rb_start_timer: {
-        Args: { p_participant_id: string; p_seconds: number }
+        Args: { p_participant_id: string; p_token: string; p_seconds: number }
         Returns: undefined
       }
-      rb_stop_timer: { Args: { p_participant_id: string }; Returns: undefined }
+      rb_stop_timer: { Args: { p_participant_id: string; p_token: string }; Returns: undefined }
       throws_ok: { Args: { "": string }; Returns: string }
       todo:
         | { Args: { how_many: number }; Returns: boolean[] }

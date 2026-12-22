@@ -13,7 +13,7 @@ Live realtime Mad/Sad/Glad retrospective web app for agile teams.
 
 ## Local Development
 
-Prerequisites: Node 22+, pnpm 9+, Docker (for local Supabase).
+Prerequisites: Node 22+, pnpm 10+, Docker (for local Supabase).
 
 ```bash
 pnpm install
@@ -59,8 +59,8 @@ See `docs/superpowers/specs/2026-04-29-retro-ball-core-realtime-board-design.md`
 
 ## v1 limitations
 
-- **Anonymous mode is "polite", not security.** When anon mode is on, the UI hides author names from non-authors, but the underlying card row (including `author_id`) is still streamed via Supabase Realtime. A determined participant could read it via browser devtools. Sub-project #2 will address this via server-side broadcast channels.
-- **No authentication.** v1 uses HTTP-only cookies for participant identity. Anyone with the room code + a participant cookie can act as that participant. Tokens have a 48-hour TTL and rooms expire after 24h of inactivity.
+- **Anonymous mode is a display setting, not a vault.** The database redacts `author_id` for everyone but the author, but authors seen before the mode was turned on may already be known, and the facilitator can reveal authors at any time.
+- **No accounts.** Joining issues a secret session token, kept in an HTTP-only cookie (48-hour TTL) and required by every read and write; the database stores only its hash. Anyone with the 6-digit room code can join that room, so treat the code as the invitation. Rooms expire after 24h of inactivity.
 - **Local-clock timer.** The countdown timer uses each browser's local clock. Browsers with skewed clocks will show slightly different remaining times.
 - **Single template.** Only Mad/Sad/Glad. Custom column configurations and other formats are sub-project #3.
 - **No persistence beyond 24h.** Rooms are ephemeral. Use a screenshot for retro records.
@@ -68,5 +68,6 @@ See `docs/superpowers/specs/2026-04-29-retro-ball-core-realtime-board-design.md`
 Key boundaries:
 - Components only call `lib/rpc/*`. Never import `supabase` directly.
 - Only `useRoomChannel` opens Realtime subscriptions.
-- Postgres RPCs are the single mutation surface — RLS denies direct table writes.
-- `lib/identity.ts` is the only owner of the participant cookie.
+- Postgres RPCs are the single read and mutation surface: clients have no table privileges. Participant ids are public; the session token is what authorizes a call.
+- Realtime carries only a content-free `changed` signal. Clients then re-read `rb_get_room_state`.
+- `lib/identity.ts` is the only owner of the session cookie.
