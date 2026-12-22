@@ -38,7 +38,7 @@ jobs:
       - name: Read Supabase anon key
         id: supa
         run: |
-          ANON_KEY=$(supabase status -o env | grep ^ANON_KEY= | cut -d= -f2-)
+          ANON_KEY=$(supabase status -o env | grep ^ANON_KEY= | cut -d= -f2- | tr -d '"')
           echo "anon_key=$ANON_KEY" >> "$GITHUB_OUTPUT"
 
       - name: Check for E2E specs
