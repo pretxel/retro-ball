@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Card } from './Card';
 import { CardEditor } from './CardEditor';
 import type { Card as CardRow } from '@/lib/realtime/reducer';
+import type { Session } from '@/lib/identity';
 
 type ColumnKey = 'mad' | 'sad' | 'glad';
 
@@ -16,12 +17,12 @@ export function Column({
   title,
   columnKey,
   cards,
-  viewerId,
+  session,
 }: {
   title: string;
   columnKey: ColumnKey;
   cards: CardRow[];
-  viewerId: string;
+  session: Session;
 }) {
   const [adding, setAdding] = useState(false);
   const cfg = COLUMN_STYLES[columnKey];
@@ -45,7 +46,7 @@ export function Column({
           <li>
             <div className="riso-panel px-4 py-4">
               <CardEditor
-                participantId={viewerId}
+                session={session}
                 mode={{ kind: 'add', columnKey }}
                 onClose={() => setAdding(false)}
               />
@@ -54,7 +55,7 @@ export function Column({
         )}
         {cards.map((c, idx) => (
           <li key={c.id}>
-            <Card card={c} viewerId={viewerId} index={idx} />
+            <Card card={c} session={session} index={idx} />
           </li>
         ))}
         {!adding && (

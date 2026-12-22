@@ -1,13 +1,13 @@
 begin;
 select plan(5);
-select policies_are('public', 'rb_rooms', array['rooms_select']::text[], 'rooms has only select policy');
-select policies_are('public', 'rb_cards', array['cards_select']::text[], 'cards has only select policy');
-select policies_are('public', 'rb_votes', array['votes_select']::text[], 'votes has only select policy');
-select policies_are('public', 'rb_participants', array['participants_select']::text[], 'participants has only select policy');
+select policies_are('public', 'rb_rooms', array[]::text[], 'rooms has no client policies');
+select policies_are('public', 'rb_cards', array[]::text[], 'cards has no client policies');
+select policies_are('public', 'rb_votes', array[]::text[], 'votes has no client policies');
+select policies_are('public', 'rb_participants', array[]::text[], 'participants has no client policies');
 select is(
-  (select rowsecurity from pg_tables where schemaname='public' and tablename='rb_rooms'),
-  true,
-  'rls enabled on rooms'
+  (select count(*)::int from pg_tables where schemaname = 'public' and tablename like 'rb\_%' and not rowsecurity),
+  0,
+  'rls enabled on every rb_ table'
 );
 select * from finish();
 rollback;

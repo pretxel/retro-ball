@@ -1,31 +1,26 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getServerClient } from '@/lib/supabase/server';
-import { COOKIE_NAME } from '@/lib/identity';
+import { COOKIE_NAME, parseSession } from '@/lib/identity';
+import { extractCode } from '@/lib/rpc/_shared';
 import { Board } from '@/components/board/Board';
 
 export default async function BoardPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const c = await cookies();
-  const participantId = c.get(COOKIE_NAME)?.value ?? null;
-  if (!participantId) redirect(`/r/${code}/join`);
+  const session = parseSession(c.get(COOKIE_NAME)?.value);
+  if (!session) redirect(`/r/${code}/join`);
 
   const supabase = await getServerClient();
-  const { data: rooms, error } = await supabase
-    .from('rb_rooms')
-    .select('id, code, ended_at')
-    .eq('code', code)
-    .limit(1);
-  if (error || !rooms?.length) redirect('/');
-  const room = rooms[0];
+  const { data: roomId, error } = await supabase.rpc('rb_resolve_room', {
+    p_code: code,
+    p_participant_id: session.participantId,
+    p_token: session.token,
+  });
+  if (error && extractCode(error) === 'not_in_room') redirect(`/r/${code}/join`);
+  if (error || !roomId) redirect('/');
 
-  // Verify cookie matches a participant in this room
-  const { data: parts } = await supabase
-    .from('rb_participants')
-    .select('id')
-    .eq('id', participantId)
-    .eq('room_id', room.id);
-  if (!parts?.length) redirect(`/r/${code}/join`);
-
-  return <Board roomId={room.id} viewerId={participantId} />;
+  // The cookie is httpOnly, but its owner's browser calls the RPCs directly and
+  // so needs the token. It is only ever rendered into that participant's page.
+  return <Board roomId={roomId} session={session} />;
 }

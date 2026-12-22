@@ -1,64 +1,72 @@
 'use client';
 import { useEffect } from 'react';
+import type { Session } from '@/lib/identity';
+import { extractCode } from '@/lib/rpc/_shared';
 import { getBrowserClient } from '@/lib/supabase/browser';
 import { useRoomStore } from './store';
 import type { Card, Participant, Room, Vote } from './reducer';
 
-export function useRoomChannel(roomId: string | null, viewerId: string | null) {
+const RETRY_MS = 2000;
+
+/**
+ * Keeps the store in sync with the room. The channel only says that something
+ * changed; the data always comes from rb_get_room_state, which checks the
+ * session and applies anonymous mode.
+ */
+export function useRoomChannel(roomId: string, { participantId, token }: Session) {
   const dispatch = useRoomStore((s) => s.dispatch);
 
   useEffect(() => {
-    if (!roomId || !viewerId) return;
     const supabase = getBrowserClient();
 
     let cancelled = false;
+    let inFlight = false;
+    let stale = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
 
-    async function snapshot() {
-      const { data, error } = await supabase.rpc('rb_get_room_state', { p_room_id: roomId!, p_viewer_id: viewerId! });
-      if (cancelled || error || !data?.[0]?.room) return;
-      const row = data[0];
-      dispatch({
-        kind: 'snapshot',
-        room: row.room as Room,
-        participants: (row.participants as Participant[]) ?? [],
-        cards: (row.cards as Card[]) ?? [],
-        votes: (row.votes as Vote[]) ?? [],
+    // One request at a time, so an older snapshot can never overwrite a newer
+    // one. Signals that arrive meanwhile collapse into a single re-read.
+    async function refresh() {
+      if (cancelled) return;
+      if (inFlight) {
+        stale = true;
+        return;
+      }
+      clearTimeout(retry);
+      inFlight = true;
+      stale = false;
+      const { data, error } = await supabase.rpc('rb_get_room_state', {
+        p_participant_id: participantId,
+        p_token: token,
       });
+      inFlight = false;
+      if (cancelled) return;
+      const row = data?.[0];
+      if (row?.room) {
+        dispatch({
+          kind: 'snapshot',
+          room: row.room as Room,
+          participants: (row.participants as Participant[]) ?? [],
+          cards: (row.cards as Card[]) ?? [],
+          votes: (row.votes as Vote[]) ?? [],
+        });
+      }
+      if (stale) void refresh();
+      else if (error && extractCode(error) !== 'not_in_room') retry = setTimeout(refresh, RETRY_MS);
     }
 
-    snapshot();
+    void refresh();
 
     const channel = supabase
       .channel(`room:${roomId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'rb_rooms', filter: `id=eq.${roomId}` }, (p) => {
-        if (p.eventType === 'UPDATE') dispatch({ kind: 'room_update', room: p.new as Room });
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'rb_participants', filter: `room_id=eq.${roomId}` }, (p) => {
-        if (p.eventType === 'INSERT') dispatch({ kind: 'participant_insert', participant: p.new as Participant });
-        else if (p.eventType === 'UPDATE') dispatch({ kind: 'participant_update', participant: p.new as Participant });
-        else if (p.eventType === 'DELETE') dispatch({ kind: 'participant_delete', id: (p.old as { id: string }).id });
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'rb_cards', filter: `room_id=eq.${roomId}` }, (p) => {
-        if (p.eventType === 'INSERT') dispatch({ kind: 'card_insert', card: p.new as Card });
-        else if (p.eventType === 'UPDATE') dispatch({ kind: 'card_update', card: p.new as Card });
-        else if (p.eventType === 'DELETE') dispatch({ kind: 'card_delete', id: (p.old as { id: string }).id });
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'rb_votes', filter: `room_id=eq.${roomId}` }, (p) => {
-        if (p.eventType === 'INSERT') dispatch({ kind: 'vote_insert', vote: p.new as Vote });
-        else if (p.eventType === 'DELETE') dispatch({ kind: 'vote_delete', id: (p.old as { id: string }).id });
-      })
-      .subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
-          await channel.track({ participant_id: viewerId });
-        }
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          await snapshot(); // refetch on reconnect
-        }
-      });
+      .on('broadcast', { event: 'changed' }, () => void refresh())
+      // Every status change, including (re)subscribing, may follow missed signals.
+      .subscribe(() => void refresh());
 
     return () => {
       cancelled = true;
+      clearTimeout(retry);
       supabase.removeChannel(channel);
     };
-  }, [roomId, viewerId, dispatch]);
+  }, [roomId, participantId, token, dispatch]);
 }

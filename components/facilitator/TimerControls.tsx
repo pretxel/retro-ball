@@ -4,18 +4,19 @@ import { startTimer } from '@/lib/rpc/startTimer';
 import { stopTimer } from '@/lib/rpc/stopTimer';
 import { toToast } from '@/lib/errors';
 import { useState } from 'react';
+import type { Session } from '@/lib/identity';
 
-export function TimerControls({ participantId, isFacilitator }: { participantId: string; isFacilitator: boolean }) {
+export function TimerControls({ session, isFacilitator }: { session: Session; isFacilitator: boolean }) {
   const [error, setError] = useState<string | null>(null);
   if (!isFacilitator) return null;
   const start = async (seconds: number) => {
     setError(null);
-    try { await startTimer({ participantId, seconds }); }
+    try { await startTimer({ session, seconds }); }
     catch (e) { setError(toToast((e as { code?: string }).code)); }
   };
   const stop = async () => {
     setError(null);
-    try { await stopTimer({ participantId }); }
+    try { await stopTimer({ session }); }
     catch (e) { setError(toToast((e as { code?: string }).code)); }
   };
   return (

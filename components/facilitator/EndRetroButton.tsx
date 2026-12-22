@@ -3,13 +3,14 @@ import { Button } from '@/components/ui/button';
 import { endRoom } from '@/lib/rpc/endRoom';
 import { toToast } from '@/lib/errors';
 import { useState } from 'react';
+import type { Session } from '@/lib/identity';
 
-export function EndRetroButton({ participantId }: { participantId: string }) {
+export function EndRetroButton({ session }: { session: Session }) {
   const [error, setError] = useState<string | null>(null);
   const click = async () => {
     if (!confirm('End this retro for everyone?')) return;
     setError(null);
-    try { await endRoom({ participantId }); }
+    try { await endRoom({ session }); }
     catch (e) { setError(toToast((e as { code?: string }).code)); }
   };
   return (

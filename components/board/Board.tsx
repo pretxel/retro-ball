@@ -7,11 +7,12 @@ import { Timer } from './Timer';
 import { TimerControls } from '@/components/facilitator/TimerControls';
 import { ParticipantsList } from './ParticipantsList';
 import { FacilitatorPanel } from '@/components/facilitator/FacilitatorPanel';
+import type { Session } from '@/lib/identity';
 
 const TITLES = { mad: 'Mad', sad: 'Sad', glad: 'Glad' } as const;
 
-export function Board({ roomId, viewerId }: { roomId: string; viewerId: string }) {
-  useRoomChannel(roomId, viewerId);
+export function Board({ roomId, session }: { roomId: string; session: Session }) {
+  useRoomChannel(roomId, session);
   const { room, cardsByColumn } = useRoomState();
 
   if (!room) {
@@ -43,7 +44,7 @@ export function Board({ roomId, viewerId }: { roomId: string; viewerId: string }
     );
   }
 
-  const isFacilitator = room.facilitator_id === viewerId;
+  const isFacilitator = room.facilitator_id === session.participantId;
 
   return (
     <main className="min-h-screen px-4 py-6 md:px-8 md:py-8">
@@ -60,14 +61,14 @@ export function Board({ roomId, viewerId }: { roomId: string; viewerId: string }
         </div>
         <div className="flex flex-col items-end gap-3">
           <Timer />
-          <TimerControls participantId={viewerId} isFacilitator={isFacilitator} />
+          <TimerControls session={session} isFacilitator={isFacilitator} />
         </div>
       </header>
 
       <div className="grid gap-8 md:grid-cols-[1fr_300px]">
         <section className="grid gap-6 md:grid-cols-3" aria-live="polite">
           {(['mad', 'sad', 'glad'] as const).map((k) => (
-            <Column key={k} title={TITLES[k]} columnKey={k} cards={cardsByColumn[k]} viewerId={viewerId} />
+            <Column key={k} title={TITLES[k]} columnKey={k} cards={cardsByColumn[k]} session={session} />
           ))}
         </section>
         <aside className="space-y-6">
@@ -75,7 +76,7 @@ export function Board({ roomId, viewerId }: { roomId: string; viewerId: string }
             <h3 className="riso-display text-2xl mb-3">Around the table</h3>
             <ParticipantsList />
           </div>
-          <FacilitatorPanel participantId={viewerId} />
+          <FacilitatorPanel session={session} />
         </aside>
       </div>
     </main>

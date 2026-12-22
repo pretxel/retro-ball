@@ -22,14 +22,15 @@ describe('reducer', () => {
     expect(s2.cards[0].id).toBe('c1');
   });
 
-  it('vote tally', () => {
+  it('snapshot replaces what a card write applied locally', () => {
     const card = { id: 'c1', room_id: 'r', column_key: 'mad', author_id: 'a', body: 'x', created_at: '', updated_at: '' };
+    const vote = { id: 'v1', room_id: 'r', card_id: 'c1', voter_id: 'a', created_at: '' };
     const events: RoomEvent[] = [
-      { kind: 'snapshot', room, participants: [], cards: [card], votes: [] },
-      { kind: 'vote_insert', vote: { id: 'v1', room_id: 'r', card_id: 'c1', voter_id: 'a', created_at: '' } },
-      { kind: 'vote_insert', vote: { id: 'v2', room_id: 'r', card_id: 'c1', voter_id: 'a', created_at: '' } },
+      { kind: 'card_insert', card },
+      { kind: 'snapshot', room, participants: [], cards: [card], votes: [vote] },
     ];
     const s = events.reduce(reducer, initialState);
-    expect(s.votes.length).toBe(2);
+    expect(s.cards).toEqual([card]);
+    expect(s.votes).toEqual([vote]);
   });
 });
